@@ -1,0 +1,81 @@
+---
+title: "Assessment 2 — Exam Knowledge Map and Mock Guide"
+format:
+  html:
+    toc: true
+execute:
+  eval: false
+---
+
+# Evidence-based priorities
+
+Based on MATH6195 Assessment 2 (2025/26), its SOLUTIONS and the 2026/27 annotation, Lab 6–10, Lab practice 6–10 and MC3. The old question sheet and mark scheme contain inconsistent database subpart numbering/marks; the official solution totals 50 (5 + 15 + 15 + 15), used here as a practice blueprint. The course now requires SQL reading, **not hand-written SQL**. The mock rubrics replace old writing marks with query interpretation and dbplyr. Actual 2026/27 questions/marks may differ.
+
+| Topic | Evidence | What to be able to do |
+|---|---|---|
+| 7 database | Past Q1, Lab 7, MC3 | schema, PK/FK/cardinality, SQL reading, joins/filters/aggregation, lazy collect last |
+| 8 Shiny | Past Q2, Lab 8 | choose widgets, match IDs, renderText/renderPlot, req, reactive graph, filtering |
+| 9 purrr | Past Q3, Lab 9 | map one read/file, return summaries, reduce once with correct identities |
+| 6 visualisation | Past Q2, Lab 6, MC3 | categorical counts vs numeric hist, labels, consistent axes |
+| 10 big data | Past Q3c, Lab 10 | distinguish total size/individual size; chunks, DB pushdown, weighted means |
+| 11 ethics | Past Q1d and lab critique | specific privacy/bias, implications and mitigation |
+| reproducibility | 5/50 in past paper | relative paths, clean render, interpretation, code style, meaningful git history |
+
+# Fast-recall templates
+
+```{r}
+library(tidyverse); library(DBI); library(dbplyr)
+con <- dbConnect(RSQLite::SQLite(), "data.sqlite")
+a <- tbl(con, "a"); b <- tbl(con, "b")
+q <- a |> inner_join(b, by=c("foreign_id"="id")) |>
+  filter(value > 0) |> group_by(group) |>
+  summarise(n=n(),avg=mean(value,na.rm=TRUE),.groups="drop") |>
+  arrange(desc(avg))
+show_query(q)
+collect(q)
+dbDisconnect(con)
+```
+
+Read SQL logically FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT. COUNT(*) counts all rows, COUNT(key) excludes NULL. LEFT JOIN preserves unmatched left keys; count right nonmissing IDs. Distinct ID plus label avoids grouping distinct entities together.
+
+```{r}
+library(shiny)
+library(tidyverse)
+ui <- fluidPage(selectInput("group","Group",c("Choose..."="", "A","B")),
+                textOutput("msg"),plotOutput("p"))
+server <- function(input,output) {
+  selected <- reactive({req(input$group); data |> filter(group==input$group)})
+  output$msg <- renderText(paste("Rows:", nrow(selected())))
+  output$p <- renderPlot(ggplot(selected(),aes(value))+geom_histogram())
+}
+shinyApp(ui,server)
+```
+
+The template assumes data loaded once before UI; substitute your actual variables. A reactive conductor is a function: call selected(). No selection → req prevents outputs. Categorical bars: geom_bar; numeric distribution: geom_histogram; precomputed bar heights: geom_col. Dynamic column names use .data[[input$column]].
+
+```{r}
+files <- list.files("data", pattern="\\.csv$",full.names=TRUE)
+parts <- map(files,function(f) {
+  read_csv(f,show_col_types=FALSE) |>
+    summarise(n=sum(!is.na(value)),total=sum(value,na.rm=TRUE),
+              lo=min(value,na.rm=TRUE),hi=max(value,na.rm=TRUE))
+})
+list_rbind(parts)
+reduce(parts,function(cur,new) tibble(n=cur$n+new$n,total=cur$total+new$total,
+  lo=min(cur$lo,new$lo),hi=max(cur$hi,new$hi)),
+  .init=tibble(n=0L,total=0,lo=Inf,hi=-Inf))
+```
+
+Mean = sum/count, not mean of file means. Min identity Inf and max identity -Inf; zero is wrong for arbitrary positive/negative data. Only collect small results. If one file exceeds available memory, use chunked reading or database queries. Report invalid or missing data rather than silently dropping them.
+
+# How to use the three mocks
+
+All data are synthetic. Each folder is a separate 90-minute / 50-mark paper. Open that folder as working directory in RStudio (or open the QMD in its folder), edit exam.qmd for Q1/Q3 and app.R for Q2. Keep solutions closed while solving. Required libraries: tidyverse, DBI, RSQLite, dbplyr, shiny; Quarto if rendering. No downloads required for data. Do not install packages inside exam code. app_solution.R is the answer script; run separately from the mock folder. Answers and detailed marking are in solutions.qmd.
+
+| Paper | SQL/dbplyr | Shiny | purrr/big data |
+|---|---|---|---|
+| Mock 01 | library loans, filter / join / mean and count | interactive weather explorer | unequal-length temperature files, weighted mean |
+| Mock 02 | transport journeys, HAVING, grouped delays | ratings dashboard | service logs, totals and extrema |
+| Mock 03 | workshop bookings, LEFT JOIN, zero counts | activity explorer, two inputs/shared reactive | energy readings, min/sum/count |
+
+Time budget: Q1 25 min; Q2 25 min; Q3 25 min; final 15 min for renders, testing app, answers and reproducibility. 35/50 = 70%, 40/50 = 80%. The marks are practice marks, not the official future rubric. For detailed instruction and practice see [the learning repository](https://github.com/Charchar0794/exam_02_lab7-10_learning).
