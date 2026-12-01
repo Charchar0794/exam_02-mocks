@@ -1,0 +1,94 @@
+---
+title: "Mock 03 — Solutions and marking"
+format:
+  html:
+    toc: true
+---
+
+# Reproducibility (5)
+
+Award 1 each for runnable relative paths, clear code, commentary, computed results rather than hard-coded values, and meaningful git history (if using Git). Run app_solution.R separately. These are practice marks.
+
+# Question 1 (15)
+
+## (a) (3)
+
+workshop_id, person_id, booking_id are PKs of respective tables. Bookings has FKs workshop_id and person_id; people and workshops are many-to-many through bookings. Duplicate titles (Clay) identify distinct workshops. Award one mark per substantive correct point as requested.
+
+## (b) (4)
+
+Every workshop remains because of LEFT JOIN. COUNT(booking_id) ignores NULL; unbooked Glass has zero and COUNT(*) would count the unmatched placeholder as one. Grouping by ID preserves two Clay workshops. 4 rows, 3 cols: 4 Glass 0; 1 Clay 2; 2 Print 2; 3 Clay 2. Award 1 each for input/join, correct filter/aggregation, query-specific nuance (e.g. HAVING or NULL count), and result interpretation.
+
+## (c) (6)
+
+```{r}
+library(tidyverse)
+library(DBI)
+library(dbplyr)
+con <- dbConnect(RSQLite::SQLite(),"museum.sqlite")
+workshops <- tbl(con,"workshops"); bookings <- tbl(con,"bookings")
+q <- workshops |> left_join(bookings |> filter(fee>0),by="workshop_id") |>
+  group_by(workshop_id,title) |>
+  summarise(paid_bookings=sum(if_else(is.na(booking_id),0L,1L)),.groups="drop") |>
+  arrange(paid_bookings,workshop_id)
+show_query(q)
+result <- collect(q)
+result
+dbDisconnect(con)
+```
+
+Glass (id 4) 0; Print (id 2) 1; Clay (id 1) 2; Clay (id 3) 2.
+
+Mark: 1 connection/disconnect; 2 correct joins and row filtering; 2 aggregation, requested columns and sorting; 1 show_query and lazy collect last. Equivalent pipelines acceptable.
+
+## (d) (2)
+
+Age is a protected characteristic; comparing individuals or excluding certain ages without context risks unfairness; aggregate and limit access, examine group representation, avoid unjustified exclusions. Award 1 for identifying a specific issue, 1 for explaining mitigation.
+
+# Question 2 (15)
+
+See app_solution.R for complete runnable code. (a) 1 data loading, 2 suitable input(s)/initial state, 1 output placeholder, 3 correct server calculation and guarding. (b) 2 correct plot placeholder/render pairing, 3 correct data filtering and geom/aes, 1 not shown before selection, 2 remaining specified requirements (shared reactive plus axes/levels/empty data handling as appropriate).
+
+Manual checks: Initially blank. Walk threshold 20: 3 points; Run threshold 25: 2 points; Cycle threshold 60: zero and informative plot message.
+
+# Question 3 (15)
+
+## (a) (6)
+
+```{r}
+library(tidyverse)
+files <- list.files("data", pattern = "^meter_.*\\.csv$", full.names = TRUE)
+files
+results <- map(files,function(f) {
+  d <- read_csv(f,show_col_types=FALSE)
+  summarise(d,file=basename(f),
+            n=sum(!is.na(kwh)),
+            total_kwh=sum(kwh,na.rm=TRUE),
+            min_kwh=min(kwh,na.rm=TRUE),
+            max_kwh=max(kwh,na.rm=TRUE))
+})
+list_rbind(results)
+```
+
+Mark: 1 correct file iteration; 2 valid statistics; 1 one-row summaries in a list/table; 2 reading each file only once and no re-read for display.
+
+## (b) (6)
+
+```{r}
+combined <- reduce(results,function(cur,new) {
+  tibble(n=cur$n+new$n,
+         total_kwh=cur$total_kwh+new$total_kwh,
+         min_kwh=min(cur$min_kwh,new$min_kwh),
+         max_kwh=max(cur$max_kwh,new$max_kwh))
+},.init=tibble(n=0L,total_kwh=0,min_kwh=Inf,max_kwh=-Inf))
+combined
+combined |> mutate(range=max_kwh-min_kwh)
+```
+
+Expected n=16, sum=70, min=1.1, max=9, range=7.9.
+
+Mark: 2 correct reduce structure, 2 combining requested statistics, 1 correct identities / final calculated quantity, 1 one pass through summaries only.
+
+## (c) (3)
+
+If each file fits into RAM and the summaries remain small, process one at a time; a total of 1 TB does not by itself require loading 1 TB into memory. If even one individual file cannot fit, stream chunks with read_csv_chunked or aggregate with DuckDB before collecting. Award 1 for each case, 1 for appropriate tool and rationale.

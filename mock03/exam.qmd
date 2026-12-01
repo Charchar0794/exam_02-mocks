@@ -1,0 +1,112 @@
+---
+title: "MATH2051/6195 Practice Mock 03 — Workshops, activity and energy"
+format:
+  html:
+    toc: true
+---
+
+# Instructions
+
+90 minutes; 50 marks. Original synthetic practice, not an official paper. Use only course notes and R help for a realistic timed attempt. Complete Q1/Q3 in the solution blocks below and Q2 in app.R. Use relative paths, save and render exam.qmd, then run app.R separately. Keep solutions.qmd and app_solution.R closed until finished.
+
+## Reproducibility (5 marks)
+
+Relative paths and runnable document, clear code, explanatory commentary, inline calculated results where useful, and meaningful commits/history if practising Git. Do not put install.packages or setwd in the submission.
+
+# Question 1 — Databases and ethics (15 marks)
+
+Database: `museum.sqlite`. Schema:
+
+```sql
+CREATE TABLE workshops (workshop_id INTEGER PRIMARY KEY, title TEXT, room TEXT);
+CREATE TABLE people (person_id INTEGER PRIMARY KEY, person_name TEXT, age INTEGER);
+CREATE TABLE bookings (booking_id INTEGER PRIMARY KEY, workshop_id INTEGER REFERENCES workshops(workshop_id), person_id INTEGER REFERENCES people(person_id), fee REAL);
+```
+
+## (a) Schema (3 marks)
+
+State the primary and foreign keys, describe how workshops and people are related, and explain why workshop title is not a reliable key.
+::: {.solution}
+
+
+:::
+
+## (b) SQL interpretation (4 marks)
+
+
+```sql
+SELECT w.workshop_id, w.title, COUNT(b.booking_id) AS n_bookings
+FROM workshops w LEFT JOIN bookings b ON w.workshop_id=b.workshop_id
+GROUP BY w.workshop_id,w.title
+ORDER BY n_bookings ASC,w.workshop_id ASC;
+```
+Explain which workshops remain, what COUNT(b.booking_id) counts, and why COUNT(*) would give a different result for an unbooked workshop. Explain why GROUP BY includes ID.
+::: {.solution}
+
+
+:::
+
+## (c) dbplyr (6 marks)
+
+Use dbplyr to return every workshop, with workshop_id, title and number of paid bookings (fee > 0), including zero. Sort by paid_bookings ascending and workshop_id ascending. Calculate in the database, show SQL and collect; connect and disconnect.
+::: {.solution}
+
+
+:::
+
+## (d) Ethics (2 marks)
+
+Identify a fairness or privacy concern involving people.age and a specific mitigation.
+::: {.solution}
+
+
+:::
+
+# Question 2 — Shiny and visualisation (15 marks)
+
+Answer in app.R. Data: `activity.csv` with columns activity, minutes, steps.
+
+## (a) Input and text (7 marks)
+
+Load activity.csv. Add a dropdown to choose activity (Walk, Run, Cycle; blank initially) and a numericInput for minimum minutes (initial 0). Show the number of matching rows after activity has been selected.
+
+## (b) Plot (8 marks)
+
+Show scatterplot minutes vs steps for rows with selected activity and minutes >= threshold; share the same reactive data as the count. Provide readable labels, keep axes fixed across activities, and handle no matching rows without crashing.
+
+# Question 3 — purrr and big data (15 marks)
+
+Data files contain a numeric column `kwh`; every file has at least one valid observation. Missing observations, if present, should not contribute to numerical summaries.
+
+
+```{r}
+files <- list.files("data", pattern = "^meter_.*\\.csv$", full.names = TRUE)
+files
+```
+
+## (a) Map (6 marks)
+
+Using purrr, read each CSV exactly once; return a list of per-file, single-row tibbles containing file name and valid count n, total_kwh, min_kwh and max_kwh. Display the combined per-file table.
+
+::: {.solution}
+
+
+:::
+
+## (b) Reduce (6 marks)
+
+Using reduce on the list from (a), calculate total count, total energy, overall minimum and maximum. Report the range (maximum minus minimum). Use reduce over the summary list, not the raw files.
+
+::: {.solution}
+
+
+:::
+
+## (c) Big data (3 marks)
+
+Suppose the total data grows to 1 TB. Explain when your approach still works, when it needs modification, and name one suitable tool.
+
+::: {.solution}
+
+
+:::

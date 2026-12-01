@@ -1,0 +1,113 @@
+---
+title: "MATH2051/6195 Practice Mock 02 — Transport, ratings and service logs"
+format:
+  html:
+    toc: true
+---
+
+# Instructions
+
+90 minutes; 50 marks. Original synthetic practice, not an official paper. Use only course notes and R help for a realistic timed attempt. Complete Q1/Q3 in the solution blocks below and Q2 in app.R. Use relative paths, save and render exam.qmd, then run app.R separately. Keep solutions.qmd and app_solution.R closed until finished.
+
+## Reproducibility (5 marks)
+
+Relative paths and runnable document, clear code, explanatory commentary, inline calculated results where useful, and meaningful commits/history if practising Git. Do not put install.packages or setwd in the submission.
+
+# Question 1 — Databases and ethics (15 marks)
+
+Database: `transport.sqlite`. Schema:
+
+```sql
+CREATE TABLE routes (route_id INTEGER PRIMARY KEY, route_name TEXT, zone TEXT);
+CREATE TABLE vehicles (vehicle_id INTEGER PRIMARY KEY, vehicle_type TEXT, driver_name TEXT);
+CREATE TABLE journeys (journey_id INTEGER PRIMARY KEY, route_id INTEGER REFERENCES routes(route_id), vehicle_id INTEGER REFERENCES vehicles(vehicle_id), delay_min INTEGER);
+```
+
+## (a) Schema (3 marks)
+
+Explain each table and the role of its keys. Give two reasons why a relational database is useful for this data.
+::: {.solution}
+
+
+:::
+
+## (b) SQL interpretation (4 marks)
+
+
+```sql
+SELECT r.zone, AVG(j.delay_min) AS mean_delay
+FROM journeys j JOIN routes r ON j.route_id=r.route_id
+GROUP BY r.zone
+HAVING COUNT(*) >= 3
+ORDER BY mean_delay DESC;
+```
+Interpret the query, explain HAVING, and describe the result shape. Would adding WHERE delay_min > 0 change the quantity being measured? Explain.
+::: {.solution}
+
+
+:::
+
+## (c) dbplyr (6 marks)
+
+Use dbplyr to find, for bus journeys only, the number of late journeys (delay_min > 0) and maximum delay per route. Return route_id, route_name, n_late, max_delay, ordered by decreasing n_late then decreasing max_delay. Show SQL and collect only at the end; connect and disconnect.
+::: {.solution}
+
+
+:::
+
+## (d) Ethics (2 marks)
+
+Could reporting delay by named driver alone be misleading or unfair? Identify a risk and mitigation.
+::: {.solution}
+
+
+:::
+
+# Question 2 — Shiny and visualisation (15 marks)
+
+Answer in app.R. Data: `ratings.csv` with columns service, rating.
+
+## (a) Input and text (7 marks)
+
+Load ratings.csv, provide a dropdown to select Bus, Tram or Ferry (blank initial choice), and show the number of ratings and mean rating for that service only after selection.
+
+## (b) Plot (8 marks)
+
+Display a bar chart of counts at each rating (treat ratings as discrete categories) for the selected service only. Use one reactive expression to share the filtered data and keep all five rating levels on the x-axis even when some are absent. Nothing should appear until a selection.
+
+# Question 3 — purrr and big data (15 marks)
+
+Data files contain a numeric column `distance_km`; every file has at least one valid observation. Missing observations, if present, should not contribute to numerical summaries.
+
+
+```{r}
+files <- list.files("data", pattern = "^trip_.*\\.csv$", full.names = TRUE)
+files
+```
+
+## (a) Map (6 marks)
+
+Using purrr, read each CSV exactly once; return a list of per-file, single-row tibbles containing file name and nonmissing count n, sum_km and min_km. Display the combined per-file table.
+
+::: {.solution}
+
+
+:::
+
+## (b) Reduce (6 marks)
+
+Using reduce on the list from (a), calculate total valid observation count, total distance and smallest observed distance across all files; compute the average distance per valid observation.
+
+::: {.solution}
+
+
+:::
+
+## (c) Big data (3 marks)
+
+Suppose the total data grows to 1 TB. Explain when your approach still works, when it needs modification, and name one suitable tool.
+
+::: {.solution}
+
+
+:::

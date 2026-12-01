@@ -1,0 +1,93 @@
+---
+title: "Mock 02 — Solutions and marking"
+format:
+  html:
+    toc: true
+---
+
+# Reproducibility (5)
+
+Award 1 each for runnable relative paths, clear code, commentary, computed results rather than hard-coded values, and meaningful git history (if using Git). Run app_solution.R separately. These are practice marks.
+
+# Question 1 (15)
+
+## (a) (3)
+
+Routes and vehicles each have unique ID; journeys records a trip and references both keys. Constraint checking reduces inconsistent references and database queries avoid transferring whole tables (also possible indexes/access controls). Award one mark per substantive correct point as requested.
+
+## (b) (4)
+
+Mean delay across all journeys in each zone, only zones with >=3 trips; one row per qualifying zone, 2 columns. Rural mean 9.25, urban 6.25. WHERE delay_min > 0 would exclude on-time trips before grouping, so measure mean among delayed trips only. Award 1 each for input/join, correct filter/aggregation, query-specific nuance (e.g. HAVING or NULL count), and result interpretation.
+
+## (c) (6)
+
+```{r}
+library(tidyverse)
+library(DBI)
+library(dbplyr)
+con <- dbConnect(RSQLite::SQLite(),"transport.sqlite")
+journeys <- tbl(con,"journeys"); routes <- tbl(con,"routes"); vehicles <- tbl(con,"vehicles")
+q <- journeys |> inner_join(vehicles,by="vehicle_id") |>
+  filter(vehicle_type=="bus",delay_min>0) |> inner_join(routes,by="route_id") |>
+  group_by(route_id,route_name) |>
+  summarise(n_late=n(),max_delay=max(delay_min,na.rm=TRUE),.groups="drop") |>
+  arrange(desc(n_late),desc(max_delay))
+show_query(q)
+result <- collect(q)
+result
+dbDisconnect(con)
+```
+
+North (2,9), West (1,15), South (1,12), East (1,4).
+
+Mark: 1 connection/disconnect; 2 correct joins and row filtering; 2 aggregation, requested columns and sorting; 1 show_query and lazy collect last. Equivalent pipelines acceptable.
+
+## (d) (2)
+
+Driver names are identifying; traffic/route differences confound driver comparisons. Aggregate or pseudonymise identifiers and adjust for route/time rather than attributing causation. Award 1 for identifying a specific issue, 1 for explaining mitigation.
+
+# Question 2 (15)
+
+See app_solution.R for complete runnable code. (a) 1 data loading, 2 suitable input(s)/initial state, 1 output placeholder, 3 correct server calculation and guarding. (b) 2 correct plot placeholder/render pairing, 3 correct data filtering and geom/aes, 1 not shown before selection, 2 remaining specified requirements (shared reactive plus axes/levels/empty data handling as appropriate).
+
+Manual checks: Initially blank. Bus: n=5, mean 2.8, counts 1,1,2,0,1 at ratings 1–5. Tram: n=4, mean 3.75.
+
+# Question 3 (15)
+
+## (a) (6)
+
+```{r}
+library(tidyverse)
+files <- list.files("data", pattern = "^trip_.*\\.csv$", full.names = TRUE)
+files
+results <- map(files,function(f) {
+  d <- read_csv(f,show_col_types=FALSE)
+  summarise(d,file=basename(f),
+            n=sum(!is.na(distance_km)),
+            sum_km=sum(distance_km,na.rm=TRUE),
+            min_km=min(distance_km,na.rm=TRUE))
+})
+list_rbind(results)
+```
+
+Mark: 1 correct file iteration; 2 valid statistics; 1 one-row summaries in a list/table; 2 reading each file only once and no re-read for display.
+
+## (b) (6)
+
+```{r}
+combined <- reduce(results,function(cur,new) {
+  tibble(n=cur$n+new$n,
+         sum_km=cur$sum_km+new$sum_km,
+         min_km=min(cur$min_km,new$min_km))
+},.init=tibble(n=0L,sum_km=0,min_km=Inf))
+combined
+combined |> mutate(overall_mean=sum_km/n)
+```
+
+Expected n=17, sum=195, min=3, overall mean=11.4706.
+
+Mark: 2 correct reduce structure, 2 combining requested statistics, 1 correct identities / final calculated quantity, 1 one pass through summaries only.
+
+## (c) (3)
+
+If each file fits into RAM and the summaries remain small, process one at a time; a total of 1 TB does not by itself require loading 1 TB into memory. If even one individual file cannot fit, stream chunks with read_csv_chunked or aggregate with DuckDB before collecting. Award 1 for each case, 1 for appropriate tool and rationale.

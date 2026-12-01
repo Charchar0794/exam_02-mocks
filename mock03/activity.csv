@@ -1,0 +1,11 @@
+activity,minutes,steps
+Walk,10,800
+Walk,20,1500
+Walk,35,2500
+Walk,45,3500
+Run,10,1300
+Run,25,3500
+Run,40,5200
+Cycle,15,50
+Cycle,35,80
+Cycle,45,100

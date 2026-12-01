@@ -1,0 +1,92 @@
+---
+title: "Mock 01 — Solutions and marking"
+format:
+  html:
+    toc: true
+---
+
+# Reproducibility (5)
+
+Award 1 each for runnable relative paths, clear code, commentary, computed results rather than hard-coded values, and meaningful git history (if using Git). Run app_solution.R separately. These are practice marks.
+
+# Question 1 (15)
+
+## (a) (3)
+
+Members and books have unique member_id and book_id. Loans has unique loan_id and two foreign keys. A member or book may occur in many loans; members/books are many-to-many via loans. Award one mark per substantive correct point as requested.
+
+## (b) (4)
+
+Filter loans to days >= 8, match each to a book, count by genre and retain only genres with at least two such loans. Arts has 4 qualifying loans; Science and History have 1 each; result is 1 row and 2 columns (Arts, 4). Award 1 each for input/join, correct filter/aggregation, query-specific nuance (e.g. HAVING or NULL count), and result interpretation.
+
+## (c) (6)
+
+```{r}
+library(tidyverse)
+library(DBI)
+library(dbplyr)
+con <- dbConnect(RSQLite::SQLite(), "library.sqlite")
+loans <- tbl(con,"loans"); members <- tbl(con,"members"); books <- tbl(con,"books")
+q <- loans |> inner_join(members,by="member_id") |> filter(age < 30) |>
+  inner_join(books,by="book_id") |> group_by(genre) |>
+  summarise(n_loans=n(),mean_days=mean(days,na.rm=TRUE),.groups="drop") |>
+  arrange(desc(mean_days))
+show_query(q)
+result <- collect(q)
+result
+dbDisconnect(con)
+```
+
+Arts: 3 loans, mean 13; Science: 2 loans, mean 6.
+
+Mark: 1 connection/disconnect; 2 correct joins and row filtering; 2 aggregation, requested columns and sorting; 1 show_query and lazy collect last. Equivalent pipelines acceptable.
+
+## (d) (2)
+
+Names linked to borrowing histories may disclose individual interests. Remove names/aggregate results and limit access. Award 1 for identifying a specific issue, 1 for explaining mitigation.
+
+# Question 2 (15)
+
+See app_solution.R for complete runnable code. (a) 1 data loading, 2 suitable input(s)/initial state, 1 output placeholder, 3 correct server calculation and guarding. (b) 2 correct plot placeholder/render pairing, 3 correct data filtering and geom/aes, 1 not shown before selection, 2 remaining specified requirements (shared reactive plus axes/levels/empty data handling as appropriate).
+
+Manual checks: Initially blank. Coast: mean 14.5, four points; Hill: mean 9.75. Fixed full-data x range 8–20 and y range 15–80.
+
+# Question 3 (15)
+
+## (a) (6)
+
+```{r}
+library(tidyverse)
+files <- list.files("data", pattern = "^day_.*\\.csv$", full.names = TRUE)
+files
+results <- map(files,function(f) {
+  d <- read_csv(f,show_col_types=FALSE)
+  summarise(d,file=basename(f),
+            n=sum(!is.na(temperature)),
+            sum_temp=sum(temperature,na.rm=TRUE),
+            max_temp=max(temperature,na.rm=TRUE))
+})
+list_rbind(results)
+```
+
+Mark: 1 correct file iteration; 2 valid statistics; 1 one-row summaries in a list/table; 2 reading each file only once and no re-read for display.
+
+## (b) (6)
+
+```{r}
+combined <- reduce(results,function(cur,new) {
+  tibble(n=cur$n+new$n,
+         sum_temp=cur$sum_temp+new$sum_temp,
+         max_temp=max(cur$max_temp,new$max_temp))
+},.init=tibble(n=0L,sum_temp=0,max_temp=-Inf))
+combined
+combined |> mutate(overall_mean=sum_temp/n)
+```
+
+Expected n=20, sum=295, max=21, overall mean=14.75.
+
+Mark: 2 correct reduce structure, 2 combining requested statistics, 1 correct identities / final calculated quantity, 1 one pass through summaries only.
+
+## (c) (3)
+
+If each file fits into RAM and the summaries remain small, process one at a time; a total of 1 TB does not by itself require loading 1 TB into memory. If even one individual file cannot fit, stream chunks with read_csv_chunked or aggregate with DuckDB before collecting. Award 1 for each case, 1 for appropriate tool and rationale.

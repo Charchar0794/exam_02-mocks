@@ -1,0 +1,114 @@
+---
+title: "MATH2051/6195 Practice Mock 01 — Library, weather and monitoring"
+format:
+  html:
+    toc: true
+---
+
+# Instructions
+
+90 minutes; 50 marks. Original synthetic practice, not an official paper. Use only course notes and R help for a realistic timed attempt. Complete Q1/Q3 in the solution blocks below and Q2 in app.R. Use relative paths, save and render exam.qmd, then run app.R separately. Keep solutions.qmd and app_solution.R closed until finished.
+
+## Reproducibility (5 marks)
+
+Relative paths and runnable document, clear code, explanatory commentary, inline calculated results where useful, and meaningful commits/history if practising Git. Do not put install.packages or setwd in the submission.
+
+# Question 1 — Databases and ethics (15 marks)
+
+Database: `library.sqlite`. Schema:
+
+```sql
+CREATE TABLE members (member_id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INTEGER);
+CREATE TABLE books (book_id INTEGER PRIMARY KEY, title TEXT NOT NULL, genre TEXT NOT NULL);
+CREATE TABLE loans (loan_id INTEGER PRIMARY KEY, member_id INTEGER REFERENCES members(member_id), book_id INTEGER REFERENCES books(book_id), days INTEGER);
+```
+
+## (a) Schema (3 marks)
+
+Describe the three tables, identify the primary and foreign keys, and explain the cardinality between members and books through loans.
+::: {.solution}
+
+
+:::
+
+## (b) SQL interpretation (4 marks)
+
+
+```sql
+SELECT b.genre, COUNT(*) AS n_loans
+FROM loans l JOIN books b ON l.book_id = b.book_id
+WHERE l.days >= 8
+GROUP BY b.genre
+HAVING COUNT(*) >= 2
+ORDER BY n_loans DESC;
+```
+Explain the result (including what WHERE and HAVING do separately), the number of columns and what one output row represents.
+::: {.solution}
+
+
+:::
+
+## (c) dbplyr (6 marks)
+
+Using dbplyr, find each genre’s number of loans and mean duration among members younger than 30. Return genre, n_loans and mean_days in descending order of mean_days. Show the generated SQL, then collect the result. Connect and disconnect properly.
+::: {.solution}
+
+
+:::
+
+## (d) Ethics (2 marks)
+
+Name one privacy risk in the member data and one appropriate mitigation.
+::: {.solution}
+
+
+:::
+
+# Question 2 — Shiny and visualisation (15 marks)
+
+Answer in app.R. Data: `weather.csv` with columns station, temperature, rainfall.
+
+## (a) Input and text (7 marks)
+
+Load weather.csv, then add a station dropdown (Coast, Hill, City) with a blank initial selection. After selection show the mean temperature of that station in text; no text before selection.
+
+## (b) Plot (8 marks)
+
+Display a scatterplot of temperature (x) against rainfall (y) for the selected station only. Do not show it before selection; use a shared reactive expression for both outputs and keep plot axes fixed across stations.
+
+# Question 3 — purrr and big data (15 marks)
+
+Data files contain a numeric column `temperature`; every file has at least one valid observation. Missing observations, if present, should not contribute to numerical summaries.
+
+
+```{r}
+files <- list.files("data", pattern = "^day_.*\\.csv$", full.names = TRUE)
+files
+```
+
+## (a) Map (6 marks)
+
+Using purrr, read each CSV exactly once; return a list of per-file, single-row tibbles containing file name and nonmissing count n, sum_temp and max_temp. Display the combined per-file table.
+
+::: {.solution}
+
+
+:::
+
+## (b) Reduce (6 marks)
+
+Using reduce on the list from (a), calculate total nonmissing count, total temperature sum and maximum across all files; calculate the overall mean (not the mean of file means).
+
+::: {.solution}
+
+
+:::
+
+## (c) Big data (3 marks)
+
+Suppose the total data grows to 1 TB. Explain when your approach still works, when it needs modification, and name one suitable tool.
+
+::: {.solution}
+
+
+:::
